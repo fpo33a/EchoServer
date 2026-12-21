@@ -1,0 +1,141 @@
+
+<< Title Slide >>
+PQC : Post Quantum Cryptography
+
+<< Slide 1 >>
+1/ What is the current problem ?
+
+Today's PKI and TLS infrastructure relies heavily on mathematical problems that are difficult for classical computers to solve.
+
+Current algorithm	Purpose                                 Quantum computer threat
+---------------------------------------------------------------------------------------
+RSA                     Encryption, key transport, signatures   Broken by Shor's algorithm
+ECDSA                   Digital signatures                      Broken by Shor's algorithm
+ECDH                    Key agreement                           Broken by Shor's algorithm
+ECDHE                   Ephemeral key agreement                 Broken by Shor's algorithm
+AES-128/256             Symmetric encryption                    Weakened by Grover's algorithm
+SHA-256/384             Hashing                                 Weakened theoretically by Grover's algorithm
+
+The biggest concern is Shor's algorithm, which could efficiently solve the mathematical problems behind RSA and elliptic-curve cryptography.
+
+<< Slide 2 >>
+2/ What are PQC answers ?
+
+"Session" key estalishment
+ ML-KEM ( Module Lattice-based Key Encapsulation Mechanism )
+  Used for key establishment.
+  Allows two parties to establish a shared secret without relying on RSA or ECDH.
+
+Digital signature & authentication
+ ML-DSA ( Module Lattice-based Digital Signature Algorithm )
+  Used for digital signatures.
+  Provides authentication, integrity and non-repudiation without relying on RSA or ECDSA.
+
+<< Slide 3 >>
+3/ What PQC does NOT solve
+PQC is not a replacement for all cybersecurity mechanisms.
+
+Security requirement	                Does PQC solve it?
+----------------------------------------------------------
+Quantum-resistant key establishment	Yes
+Quantum-resistant digital signatures	Yes
+Data confidentiality	                Helps protect
+Authentication	                        With PQC signatures
+Malware protection	                No
+DDoS protection	                        No
+Access control	                        No
+Compromised private keys	        No
+Human/social engineering attacks	No
+
+Also, symmetric encryption such as AES-256 and hashing algorithms such as SHA-256 remain useful. They generally need less drastic changes to maintain quantum security.
+
+
+<< Slide 4 >>
+4/ "Session" key establishment
+
+4.1/ Traditional TLS using RSA key exchange
+ Server
+  RSA key pair
+   Public key + Private key
+  Server sends its certificate containing its public key
+ Client
+  Generates a random Pre-Master Secret.
+  Encrypts it with the server's RSA public key.
+  Sends the encrypted secret to the server.
+  Encrypted Pre-Master Secret
+ Server
+  Decrypts the Pre-Master Secret using its RSA private key
+
+ It doesn't provide "Forward Secrecy". If someone records the communication he can be able to decrypt it later if he can get a copy of server private key
+
+4.2/ TLS using ECDHE
+
+ Modern TLS 1.2 (when configured with ECDHE) and TLS 1.3 use ephemeral key exchange.
+ ECDHE stands for Elliptic Curve Diffie-Hellman Ephemeral.
+ The important difference is that the session secret is not encrypted using the server's long-term RSA private key.
+ Instead:
+  1. Client generates a temporary (ephemeral) key pair.
+  2. Server generates its own temporary key pair.
+  3. Client and server exchange their temporary public keys.
+  4. Both independently calculate the same shared secret. (mathematical propertiy of Diffie-Hellman DH(C_private, S_public) = DH(S_private, C_public))
+\] )
+  5. The temporary private keys are discarded after the handshake.
+ The server's RSA certificate is still used to authenticate the server by signing handshake data, but it does not encrypt the session secret.
+
+ This mechanism provides forward secrecy.
+ Compromised server private key doesn't allow to decrypt past recorded data ( "harvest now, decrypt later")
+
+4.3/ TLS using ML-KEM
+
+ 1. Client generates:
+  - ephemeral public key (encapsulation key)
+  - ephemeral private key (decapsulation key)
+  The private key stays on the client.
+
+  ClientHello
+    Client sends its ML-KEM ephemaral public key
+
+ 2. Server generates shared secret:
+  Server receives the client's public key and executes ML-KEM.Encaps():
+  - Generates a random shared secret.
+  - Generates an associated ciphertext.
+  Server now has its copy of the shared secret.
+
+  ServerHello
+    Server sends the ML-KEM ciphertext
+
+ 3. Client reconstructs shared secret
+  Client receives the ciphertext and executes ML-KEM.Decaps() using its ephemeral private key.
+  Client obtains exactly the same shared secret as the server.
+
+ 4. Both parties have the same shared secret
+    No shared secret was ever transmitted !! That's the main difference.
+
+
+ 5. What happens after ML-KEM?
+    Once both parties have the same shared secret:
+    1. TLS uses HKDF (Hashmac based Key Derivation Function) to derive the encryption keys.
+    2. TLS performs its Finished-message verification.
+    3. The TLS connection is established.
+    4. Both parties can exchange encrypted application data using symmetric encryption (typically AES-GCM or ChaCha20-Poly1305).
+
+ One important distinction: ML-KEM establishes the shared secret; it does not authenticate the server.
+ Server authentication is still handled through the TLS certificate and signature mechanisms.
+
+ This mechanism provides forward secrecy.
+ Compromised server private key doesn't allow to decrypt past recorded data ( "harvest now, decrypt later")
+
+<< Slide 5 >>
+5/ The hybrid mode
+
+ So now using TLS we can use classical ECDHE ( also called X25519 ) mechanism or MLKEM768.
+ However NIST recommends to use third one, the hybrid model ( X25519MLKEM768 ) combining both classical ECDHE & MLKEM mechanism.
+ Both contributions are combined to derive the TLS secrets.
+
+ Attack scenario                     X25519       ML-KEM           Hybrid
+ ---------------------------------------------------------------------------
+Classical attacker                   Secure       Secure           Secure
+Future quantum attacker              Vulnerable	  Expected secure  Expected secure
+Unexpected weakness in ML-KEM        Secure       Vulnerable       Secure
+Unexpected weakness in X25519        Vulnerable   Secure           Secure
+
