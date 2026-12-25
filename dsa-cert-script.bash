@@ -2,28 +2,29 @@
 #!/usr/bin/env bash
 
 # ============================================================
-# demo-pki/
+#
+# Script to create ML-DSA self-signed CA, server & client key pair
+#
+# demo-pki-dsa/
 #
 # +-- ca/
-# |   +-- ca.key.pem
-# |   +-- ca.cert.pem
-# |   +-- ca.cert.srl
+# |   +-- dsa-ca.key.pem
+# |   +-- dsa-ca.cert.pem
+# |   +-- dsa-ca.cert.srl
 # |
 # +-- server/
-# |   +-- server.key.pem
-# |   +-- server.csr.pem
-# |   +-- server.cert.pem
-# |   +-- server.ext
+# |   +-- dsa-server.key.pem
+# |   +-- dsa-server.csr.pem
+# |   +-- dsa-server.cert.pem
+# |   +-- dsa-server.ext
 # |   +-- server-keystore.p12
 # |   +-- server-truststore.p12
 # |
 # +-- client/
-#     +-- client.key.pem
-#     +-- client.csr.pem
-#     +-- client.cert.pem
-#     +-- client.ext
-#     +-- client-keystore.p12
-#     +-- client-truststore.p12
+#     +-- dsa-client.key.pem
+#     +-- dsa-client.csr.pem
+#     +-- dsa-client.cert.pem
+#     +-- dsa-client.ext
 # ============================================================
 
 set -Eeuo pipefail

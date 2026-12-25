@@ -2,6 +2,9 @@
 #!/usr/bin/env bash
 
 # ============================================================
+#
+# Script to create RSA self-signed CA, server & client key pair
+#
 # demo-pki/
 #
 # +-- ca/
