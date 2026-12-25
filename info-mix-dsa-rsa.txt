@@ -210,14 +210,18 @@ TLS protocol: TLSv1.3
 Cipher suite: TLS_AES_256_GCM_SHA384
 Received: test rsa
 Sent: TEST RSA
-Received: 
-Sent: 
 Client disconnected
 Client connected: /127.0.0.1
 TLS protocol: TLSv1.3
 Cipher suite: TLS_AES_256_GCM_SHA384
 Received: test dsa
 Sent: TEST DSA
+Client disconnected
+Client connected: /127.0.0.1
+TLS protocol: TLSv1.3
+Cipher suite: TLS_AES_256_GCM_SHA384
+Received: test 123
+Sent: TEST 123
 Client disconnected
 
  ## 5.2 Testing this time client using combined CA and RSA key pair
@@ -287,7 +291,7 @@ frank:~/EchoServer$
 
  ## 5.4 Testing again, this time client use "old CA" only containing RSA CA
  
-!rank:~/EchoServer$ openssl s_client \
+frank:~/EchoServer$ openssl s_client \
   -connect localhost:8443 \
   -servername localhost \
   -cert ./demo-pki/client/client.cert.pem \
