@@ -1,0 +1,277 @@
+frank:~/EchoServer$ java \
+  -Djdk.tls.namedGroups=X25519MLKEM768 \
+  -jar target/echo-server-1.0.0.jar \
+   8443 \
+  ./demo-pki-dsa/server/server-keystore.p12 Abcd1234 \
+  ./demo-pki-dsa/server/server-truststore.p12 Abcd1234
+  
+TLS Echo Server listening on port 8443
+Supported TLS protocols: TLSv1.3, TLSv1.2
+Client connected: /127.0.0.1
+TLS protocol: TLSv1.3
+Cipher suite: TLS_AES_256_GCM_SHA384
+Received: test
+Sent: TEST
+Client disconnected
+^Cfrank:~/EchoServer$ 
+
+
+  
+  
+ frank:~/EchoServer$   
+  openssl s_client \
+    -connect localhost:8443 \
+    -servername localhost \
+    -cert ./demo-pki-dsa/client/dsa-client.cert.pem \
+    -key ./demo-pki-dsa/client/dsa-client.key.pem \
+    -CAfile ./demo-pki-dsa/ca/dsa-ca.cert.pem \
+    -verify_hostname localhost \
+    -verify_return_error \
+    -tls1_3 \
+    -groups X25519MLKEM768 \
+    -brief
+  
+Connecting to 127.0.0.1
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Requested Signature Algorithms: id-ml-dsa-65:id-ml-dsa-87:id-ml-dsa-44:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:ed448:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512
+Peer certificate: CN=Demo Server DSA, O=Demo PKI
+Hash used: UNDEF
+Signature type: mldsa65
+Verification: OK
+Verified peername: localhost
+Negotiated TLS1.3 group: X25519MLKEM768
+test
+TEST
+^C
+frank:~/EchoServer$ 
+
+### truststore with dsa & non dsa CA
+
+
+frank:~/EchoServer$ keytool -list -keystore demo-pki-dsa/server/server-truststore.p12 
+Enter keystore password:  
+Keystore type: PKCS12
+Keystore provider: SUN
+
+Your keystore contains 1 entry
+
+demo ca dsa, Dec 25, 2026, trustedCertEntry, 
+Certificate fingerprint (SHA-256): 9A:C5:81:76:48:5C:DD:99:EC:68:0D:20:83:CF:AC:C9:FF:A1:91:DA:44:6F:38:98:5B:2C:A3:D7:06:1D:DB:A3
+
+keytool -importcert \
+  -alias demo-ca \
+  -file ./demo-pki/ca/ca.cert.pem \
+  -keystore ./demo-pki-dsa/server/server-truststore.p12  \
+  -storetype PKCS12
+
+frank:~/EchoServer$ keytool -list -keystore demo-pki-dsa/server/server-truststore.p12 
+Enter keystore password:  
+Keystore type: PKCS12
+Keystore provider: SUN
+
+Your keystore contains 2 entries
+
+demo ca dsa, Dec 25, 2026, trustedCertEntry, 
+Certificate fingerprint (SHA-256): 9A:C5:81:76:48:5C:DD:99:EC:68:0D:20:83:CF:AC:C9:FF:A1:91:DA:44:6F:38:98:5B:2C:A3:D7:06:1D:DB:A3
+demo-ca, Dec 25, 2026, trustedCertEntry, 
+Certificate fingerprint (SHA-256): E7:FB:49:E4:1D:97:17:62:9F:82:90:E9:63:E5:A0:35:BB:20:CA:47:BF:18:D8:84:91:F2:41:13:1F:89:B4:11
+frank:~/EchoServer$ 
+
+ ### keystore with dsa & non-dsa keystore
+ 
+ 
+ frank:~/EchoServer$ keytool -list -keystore demo-pki/server/server-keystore.p12 
+Enter keystore password:  
+Keystore type: PKCS12
+Keystore provider: SUN
+
+Your keystore contains 1 entry
+
+demo server, Dec 25, 2026, PrivateKeyEntry, 
+Certificate fingerprint (SHA-256): 82:47:83:A6:C2:63:76:B9:D6:1C:2E:DA:DE:47:A6:22:F3:A4:F8:8B:30:6F:F6:8E:97:09:57:7B:6D:3E:AA:4D
+frank:~/EchoServer$ keytool -list -keystore demo-pki-dsa/server/server-keystore.p12 
+Enter keystore password:  
+Keystore type: PKCS12
+Keystore provider: SUN
+
+Your keystore contains 1 entry
+
+demo server dsa, Dec 25, 2026, PrivateKeyEntry, 
+Certificate fingerprint (SHA-256): 8A:57:CB:09:4A:D9:C2:51:4E:28:B6:51:2E:D5:8E:49:FC:32:EF:D2:85:FA:6D:4A:B1:35:6C:93:ED:71:6A:53
+frank:~/EchoServer
+ 
+ keytool -importkeystore \
+  -srckeystore ./demo-pki/server/server-keystore.p12 \
+  -srcstoretype PKCS12 \
+  -destkeystore ./demo-pki-dsa/server/server-keystore.p12 \
+  -deststoretype PKCS12 \
+  -srcalias "demo server" \
+  -destalias "demo server"
+  
+ frank:~/EchoServer$ keytool -list -keystore demo-pki-dsa/server/server-keystore.p12
+Enter keystore password:  
+Keystore type: PKCS12
+Keystore provider: SUN
+
+Your keystore contains 2 entries
+
+demo server, Dec 25, 2026, PrivateKeyEntry, 
+Certificate fingerprint (SHA-256): 82:47:83:A6:C2:63:76:B9:D6:1C:2E:DA:DE:47:A6:22:F3:A4:F8:8B:30:6F:F6:8E:97:09:57:7B:6D:3E:AA:4D
+demo server dsa, Dec 25, 2026, PrivateKeyEntry, 
+Certificate fingerprint (SHA-256): 8A:57:CB:09:4A:D9:C2:51:4E:28:B6:51:2E:D5:8E:49:FC:32:EF:D2:85:FA:6D:4A:B1:35:6C:93:ED:71:6A:53
+frank:~/EchoServer$ 
+
+ 
+ 
+### need combined CA to work with RSA key ...
+
+frank:~/EchoServer$ cat ./demo-pki/ca/ca.cert.pem \
+    ./demo-pki-dsa/ca/dsa-ca.cert.pem \
+    > combined-ca.pem
+	
+	
+frank:~/EchoServer$   openssl s_client \
+    -connect localhost:8443 \
+    -servername localhost \
+    -cert ./demo-pki/client/client.cert.pem \
+    -key ./demo-pki/client/client.key.pem \
+    -CAfile ./combined-ca.pem \
+    -verify_hostname localhost \
+    -verify_return_error \
+    -tls1_3 \
+    -groups X25519MLKEM768 \
+    -brief
+ 
+Connecting to 127.0.0.1
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Requested Signature Algorithms: id-ml-dsa-65:id-ml-dsa-87:id-ml-dsa-44:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:ed448:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512
+Peer certificate: CN=Demo Server DSA, O=Demo PKI
+Hash used: UNDEF
+Signature type: mldsa65
+Verification: OK
+Verified peername: localhost
+Negotiated TLS1.3 group: X25519MLKEM768
+Abcd1234
+ABCD1234
+^C
+frank:~/EchoServer$ 
+
+
+
+### TEST server supporting both DSA & RSA ...
+
+jfrank:~/EchoServer$ java \
+  -Djdk.tls.namedGroups=X25519MLKEM768,MLKEM768,X25519,secp256r1 \
+  -jar target/echo-server-1.0.0.jar \
+   8443 \
+  ./demo-pki-dsa/server/server-keystore.p12 Abcd1234 \
+  ./demo-pki-dsa/server/server-truststore.p12 Abcd1234
+  
+TLS Echo Server listening on port 8443
+Supported TLS protocols: TLSv1.3, TLSv1.2
+Client connected: /127.0.0.1
+TLS protocol: TLSv1.3
+Cipher suite: TLS_AES_256_GCM_SHA384
+Received: test rsa
+Sent: TEST RSA
+Received: 
+Sent: 
+Client disconnected
+Client connected: /127.0.0.1
+TLS protocol: TLSv1.3
+Cipher suite: TLS_AES_256_GCM_SHA384
+Received: test dsa
+Sent: TEST DSA
+Client disconnected
+ 
+
+frank:~/EchoServer$   openssl s_client \
+  -connect localhost:8443 \
+  -servername localhost \
+  -cert ./demo-pki/client/client.cert.pem \
+  -key ./demo-pki/client/client.key.pem \
+  -CAfile combined-ca.pem \
+  -verify_hostname localhost \
+  -verify_return_error \
+  -tls1_3 \
+  -groups X25519:P-256 \
+  -sigalgs RSA-PSS+SHA256:RSA-PSS+SHA384:rsa_pkcs1_sha256:ECDSA+SHA256 \
+  -brief
+  
+ Connecting to 127.0.0.1
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Requested Signature Algorithms: id-ml-dsa-65:id-ml-dsa-87:id-ml-dsa-44:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:ed448:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512
+Peer certificate: CN=Demo Server, O=Demo PKI
+Hash used: SHA256
+Signature type: rsa_pss_rsae_sha256
+Verification: OK
+Verified peername: localhost
+Peer Temp Key: X25519, 253 bits
+test rsa
+TEST RSA
+
+
+^C
+frank:~/EchoServer$ 
+frank:~/EchoServer$   openssl s_client \
+    -connect localhost:8443 \
+    -servername localhost \
+    -cert ./demo-pki-dsa/client/dsa-client.cert.pem \
+    -key ./demo-pki-dsa/client/dsa-client.key.pem \
+    -CAfile ./demo-pki-dsa/ca/dsa-ca.cert.pem \
+    -verify_hostname localhost \
+    -verify_return_error \
+    -tls1_3 \
+    -groups X25519MLKEM768 \
+    -brief
+Connecting to 127.0.0.1
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Requested Signature Algorithms: id-ml-dsa-65:id-ml-dsa-87:id-ml-dsa-44:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:ed448:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512
+Peer certificate: CN=Demo Server DSA, O=Demo PKI
+Hash used: UNDEF
+Signature type: mldsa65
+Verification: OK
+Verified peername: localhost
+Negotiated TLS1.3 group: X25519MLKEM768
+test dsa
+TEST DSA
+^C
+frank:~/EchoServer$ 
+
+!! also work without combined CA
+frank:~/EchoServer$ openssl s_client \
+  -connect localhost:8443 \
+  -servername localhost \
+  -cert ./demo-pki/client/client.cert.pem \
+  -key ./demo-pki/client/client.key.pem \
+   -CAfile ./demo-pki/ca/ca.cert.pem \
+  -verify_hostname localhost \
+  -verify_return_error \
+  -tls1_3 \
+  -groups X25519:P-256 \
+  -sigalgs RSA-PSS+SHA256:RSA-PSS+SHA384:rsa_pkcs1_sha256:ECDSA+SHA256 \
+  -brief
+Connecting to 127.0.0.1
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Requested Signature Algorithms: id-ml-dsa-65:id-ml-dsa-87:id-ml-dsa-44:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:ed448:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512
+Peer certificate: CN=Demo Server, O=Demo PKI
+Hash used: SHA256
+Signature type: rsa_pss_rsae_sha256
+Verification: OK
+Verified peername: localhost
+Peer Temp Key: X25519, 253 bits
+test 123
+TEST 123
+^C
+
+ 
